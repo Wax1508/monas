@@ -1,24 +1,28 @@
-# MONAS — prototype
+# MONAS
 
-Prototype d'outil de pilotage des marchés de travaux en lots, de la maîtrise d'œuvre à la réception :
+Pilotage des marchés de travaux en lots, de la maîtrise d'œuvre à la réception :
 **M**ontage · **O**ffres · **N**égociations · **A**ttribution · **S**uivi de chantier (dont réception / AOR).
 
-L'application tient dans un seul fichier, `index.html`, sans installation ni serveur.
-Les données de démonstration sont stockées dans le navigateur (localStorage).
-Le bouton « Réinitialiser la démo » les remet à zéro.
+Application en ligne : https://wax1508.github.io/monas/
 
-## Tester
+## Fonctionnement
 
-- **En ligne** : activer GitHub Pages sur la branche `main` (Settings → Pages), puis ouvrir
-  `https://<votre-compte>.github.io/<nom-du-depot>/`.
-- **En local** : télécharger le dépôt (Code → Download ZIP) et ouvrir `index.html` dans un navigateur.
+- **Comptes** : maîtrise d'œuvre, entreprises et maître d'ouvrage se connectent par email et mot de passe.
+  Le rôle est déduit de l'adresse : équipe MOE (Paramètres), annuaire des entreprises, accès MOA de la fiche projet.
+- **Données** partagées dans une base Supabase, avec des règles d'accès côté serveur :
+  une entreprise ne voit que ses consultations (sans l'estimation), ses offres et ses chantiers.
+- **Emails réels** via Brevo : invitations, relances automatiques, accusés de réception, notifications, comptes rendus.
+- **Fichiers** (pièces du DCE, offres, situations, DOE) stockés dans Supabase Storage, téléchargés par lien temporaire.
 
-## Parcours de démonstration
+## Installation
 
-| Projet | Situation |
+Voir **[INSTALLATION.md](INSTALLATION.md)** (environ 30 minutes, sans rien installer sur votre ordinateur).
+
+## Organisation du dépôt
+
+| Fichier | Rôle |
 |---|---|
-| Groupe scolaire Jean-Moulin | Marché privé, consultations et négociations en cours |
-| Médiathèque Louise-Michel | Marché public piloté par le MOA, en suivi de chantier |
-| Salle des fêtes Jean-Jaurès | Chantier réceptionné avec réserves (onglet Suivi → Réception / AOR) |
-
-Le menu « Connecté en tant que » permet de passer en maîtrise d'ouvrage ou dans l'espace d'une entreprise.
+| `index.html` | l'application (interface et logique) |
+| `config.js` | adresse du projet Supabase et clé publique |
+| `supabase/schema.sql` | base de données, droits d'accès, emails et relances automatiques |
+| `vendor/supabase.js` | bibliothèque cliente Supabase (v2.120.0, licence MIT) |
