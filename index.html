@@ -151,7 +151,11 @@ const FAM={GO:'Démolition / gros œuvre',ME:'Menuiseries extérieures',PL:'Plâ
 const STAT=['En attente','Présélectionnée','Retenue','Non retenue','En attente de signature','Marché finalisé'];
 const PIECES_A=[['ae','Acte d’engagement signé'],['admin','Documents administratifs'],['attest','Attestations (URSSAF, fiscales)'],['assur','Assurances RC / décennale'],['compl','Pièces complémentaires'],['contrat','Documents contractuels']];
 const ACT_ST=['À réaliser','En cours','En attente','Réalisé','Non réalisé','Archivé'];
-const DOC_CAT=['Plans','Plans de recollement','Avenants','Situations de paiement','Propositions de paiement','Comptes rendus','Ordres de service','Courriers','Photographies','Documents administratifs','Documents techniques'];
+const DOC_CAT=['Plans','Plans de recollement','Avenants','Situations de paiement','Propositions de paiement','Comptes rendus','Ordres de service','Courriers','Photographies','Documents administratifs','Documents techniques','PV et réserves'];
+const DOE_IT=[['doe','Dossier des ouvrages exécutés (DOE)','DOE'],['recol','Plans de recollement','Recollement'],['ft','Fiches techniques et PV de classement','Fiches tech.'],['notice','Notices d’entretien et de fonctionnement','Notices'],['essais','PV d’essais et d’autocontrôle','Essais'],['garanties','Attestations d’assurance et de garantie','Garanties']];
+const RES_ST=['Ouverte','Levée déclarée','Levée','Contestée'];
+const RG=0.05;
+const addY=(t,n)=>{const d=new Date(t);d.setFullYear(d.getFullYear()+n);return d.getTime()};
 
 /* ============ données de démonstration ============ */
 function seed(){
@@ -231,13 +235,32 @@ function seed(){
   const PS=[[-290,-288,'Transmis au service marchés'],[-282,-281,'Publié sur le profil d’acheteur de la communauté de communes'],[-270,-268,'4 questions, réponses publiées'],[-255,-255,'11 plis reçus pour 3 lots'],[-254,-254,''],[-240,-236,'Rapport transmis au MOA'],[-228,-226,'Lots 01 et 02 négociés'],[-215,-214,'Décision du bureau communautaire'],[-205,-200,'']];
   const pubSteps={p2:PS.map(([a,b,note],k)=>({id:'p2-ps'+k,ph:k<5?'O':'N',lib:['DCE transmis au maître d’ouvrage','Publication de l’avis sur le profil d’acheteur','Questions des entreprises / réponses','Date limite de remise des offres','Ouverture des plis','Analyse des offres (rapport)','Négociation','Choix des attributaires par le MOA','Notification des marchés'][k],prevu:d(a),fait:d(b),statut:'Fait',note}))};
   [['Avis d’appel public à la concurrence','Avis de publication','O',-281,'MOA'],['Registre des dépôts — 11 plis','Registre des dépôts','O',-255,'MOA'],['PV d’ouverture des plis','PV d’ouverture des plis','O',-254,'MOA'],['Rapport d’analyse des offres V2','Rapport d’analyse des offres','N',-236,'H. Ferrand'],['CR de négociation lots 01-02','Compte rendu de négociation','N',-226,'H. Ferrand'],['Délibération d’attribution','Décision d’attribution','N',-214,'MOA']].forEach(([nom,cat,phase,j,par],k)=>docs.push({id:'dp'+k,projectId:'p2',nom,cat,phase,lotId:null,date:d(j),version:1,par}));
-  const journal=J.map(([j,user,projectId,action])=>({date:d(j),user,projectId,action})).reverse();
-  return{v:4,projects,lots,articles,bordereaux,entreprises,consultations,offres,negos,attrib,pieces,crs,actions,situations,avenants,docs,journal,pubSteps,
-    ui:{projectId:'p1',role:'moe',entId:'e4',mLot:'l1',bView:'complete',aLot:'l2',aC:'c1',adjust:false,sTab:'cr',open:{c2:true},pInv:null,artQ:'',artF:'',entQ:'',entF:'',entArch:false,jAll:false,docCat:''}};
+  /* projet 3 : chantier réceptionné avec réserves */
+  projects.push({id:'p3',nom:'Rénovation de la salle des fêtes Jean-Jaurès',adresse:'3 rue de la Gare, Cadaujac',nature:'Rénovation intérieure et mise aux normes électriques',moa:'Foyer laïque de Cadaujac (association)',moe:'Atelier Arcade Ingénierie',resp:'Claire Dumas',montant:165000,pub:false,typeMarche:'Marché privé — consultation restreinte, allotissement',cree:d(-260),phase:4,
+    ech:[['Opérations préalables à la réception',d(-24)],['Réception des travaux',d(-20)],['Échéance de levée des réserves',d(40)],['Fin de la garantie de parfait achèvement',addY(d(-20),1)]]});
+  [['r1','01','Plâtrerie — faux plafonds','PL','e8',64200],['r2','02','Électricité courants forts et faibles','EL','e9',58900],['r3','03','Peinture — revêtements de sols','PE','e14',41700]].forEach(([id,num,intitule,famille,e,m])=>{
+    lots.push({id,projectId:'p3',num,intitule,famille});attrib[id]={statuts:{[e]:'Marché finalisé'},retenue:e,notif:d(-170),pieces:{ae:1,admin:1,attest:1,assur:1,compl:1,contrat:1},finalise:d(-165),montant:m}});
+  [['r1','e8',1,'Juin',24800,'Validée',-120],['r1','e8',2,'Juillet',31500,'Validée',-90],['r1','e8',3,'Solde',4700,'Déposée',-6],['r2','e9',1,'Juin',21000,'Validée',-118],['r2','e9',2,'Juillet',30000,'Validée',-88],['r3','e14',1,'Juillet',36000,'Validée',-85]]
+    .forEach(([lotId,entrepriseId,num,mois,montant,statut,j],k)=>situations.push({id:'sp3'+k,projectId:'p3',lotId,entrepriseId,num,mois,montant,statut,date:d(j),obs:''}));
+  avenants.push({id:'avp3',projectId:'p3',lotId:'r2',entrepriseId:'e9',num:1,date:d(-70),montant:2350,description:'Prises supplémentaires dans la salle annexe'});
+  crs.push({id:'crp3',projectId:'p3',num:9,date:d(-24),lieu:'Salle des fêtes',participants:'C. Dumas (MOE), M. Lambert (MOA)',entreprises:['e8','e9','e14'],observations:'Opérations préalables à la réception réalisées en présence de toutes les entreprises. 6 réserves relevées.',decisions:'Réception proposée au maître d’ouvrage avec réserves, au '+fdate(d(-20))+'.'});
+  docs.push({id:'dp3a',projectId:'p3',nom:'PV de réception avec réserves',cat:'PV et réserves',lotId:null,date:d(-20),version:1},{id:'dp3b',projectId:'p3',nom:'Liste des réserves (annexe au PV)',cat:'PV et réserves',lotId:null,date:d(-20),version:1});
+  J.push([-165,'C. Dumas','p3','Marchés finalisés — lots 01 à 03'],[-24,'C. Dumas','p3','OPR réalisées — 6 réserves relevées'],[-20,'C. Dumas','p3','Réception prononcée avec réserves — levée sous 60 jours'],[-5,'C. Dumas','p3','Réserve n°1 levée (Iso & Cloisons)'],[-3,'Élec Services Gironde','p3','Levée de la réserve n°3 déclarée']);
+  const RS=[['r1','e8','Salle principale','Joint de plafond fissuré au droit de la poutre',40,'Levée',-5,''],['r1','e8','Local de rangement','Trappe de visite non posée',40,'Ouverte',null,''],['r2','e9','Bar','Prise 16 A hors service',40,'Levée déclarée',null,''],
+    ['r2','e9','Sanitaires','Détecteur de présence à régler (temporisation trop courte)',-2,'Ouverte',null,'Délai réduit : sécurité des usagers'],['r3','e14','Hall d’entrée','Reprise de peinture — traces de chocs',40,'Ouverte',null,''],['r3','e14','Salle principale','Plinthes décollées sur 3 ml',40,'Contestée',null,'L’entreprise conteste : dégradation postérieure à la réception.']];
+  const recep={p3:{opr:d(-24),oprFait:true,pv:d(-20),avecRes:true,delai:60,sign:'M. Lambert, président du Foyer laïque',rgLib:{},
+    reserves:RS.map(([lotId,entrepriseId,loc,desc,ech,statut,lev,note],k)=>({id:'rs'+k,num:k+1,lotId,entrepriseId,loc,desc,constat:d(-24),echeance:d(ech),statut,levee:lev==null?null:d(lev),note})),
+    doe:{r1:{doe:'DOE_platrerie.pdf',recol:true,ft:true,notice:true,garanties:true},r2:{doe:'DOE_electricite.pdf',ft:true},r3:{}}}};
+  const journal=J.map(([j,user,projectId,action])=>({date:d(j),user,projectId,action})).sort((a,b)=>b.date-a.date);
+  return{v:5,recep,projects,lots,articles,bordereaux,entreprises,consultations,offres,negos,attrib,pieces,crs,actions,situations,avenants,docs,journal,pubSteps,
+    ui:{projectId:'p1',role:'moe',entId:'e4',mLot:'l1',bView:'complete',aLot:'l2',aC:'c1',adjust:false,sTab:'cr',open:{c2:true},pInv:null,artQ:'',artF:'',entQ:'',entF:'',entArch:false,jAll:false,docCat:'',rLot:'',rSt:''}};
 }
 const KEY='monas-proto-v4';
 let S;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
-if(!S||S.v!==4)S=seed();
+if(S&&S.v===4){/* migration : on conserve les données saisies et on ajoute le chantier réceptionné de démonstration */
+  const f=seed();S.recep=f.recep;S.projects.push(...f.projects.filter(x=>x.id==='p3'));['lots','situations','avenants','crs','docs','journal'].forEach(k=>S[k].push(...f[k].filter(x=>x.projectId==='p3')));
+  ['r1','r2','r3'].forEach(k=>S.attrib[k]=f.attrib[k]);S.journal.sort((a,b)=>b.date-a.date);S.v=5}
+if(!S||S.v!==5)S=seed();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 /* ============ accès aux données ============ */
@@ -270,19 +293,26 @@ const marche=lotId=>{const a=S.attrib[lotId];if(!a||!a.retenue)return 0;if(a.mon
 const invStatus=(c,iv)=>{const o=S.offres.find(x=>x.consultationId===c.id&&x.lotId===iv.lotId&&x.entrepriseId===iv.entrepriseId);
   if(o&&o.statut==='deposee')return fill(o)<1||!o.docs.ae?['Incomplète','ko']:['Réponse reçue','ok'];
   if(now()>deadline(c,iv.entrepriseId))return['Sans réponse','ko'];return o?['Saisie en cours','']:['En attente',''];};
-function lotState(l){const a=S.attrib[l.id];if(a&&a.finalise)return['Marché finalisé','ok'];if(a&&a.retenue)return['Attribué','cur'];
+function lotState(l){const a=S.attrib[l.id];if(a&&a.finalise&&S.recep[l.projectId]&&S.recep[l.projectId].pv)return['Réceptionné','ok'];if(a&&a.finalise)return['Marché finalisé','ok'];if(a&&a.retenue)return['Attribué','cur'];
   const c=latestC(l.id);if(c){if(!cClosed(c))return['En consultation',''];return['Analyse des offres','ko']}
   const b=bdxOfLot(l.id);return b&&b.lignes.length?['DCE en préparation','']:['À monter',''];}
 const chip=([t,k])=>`<span class="chip ${k||''}">${esc(t)}</span>`;
 const who=()=>S.ui.role==='moe'?(P().resp.split(' ').map((w,i)=>i?w:w[0]+'.').join(' ')):S.ui.role==='moa'?'MOA':entById(S.ui.entId).nom;
 const log=(action,pid)=>{S.journal.unshift({date:now(),user:who(),projectId:pid||P().id,action})};
 const moe=()=>S.ui.role==='moe';
+const recOf=pid=>S.recep[pid]||(S.recep[pid]={opr:null,oprFait:false,pv:null,avecRes:false,delai:60,sign:'',reserves:[],doe:{},rgLib:{}});
+const resOpen=r=>r.statut!=='Levée';
+const resLate=r=>resOpen(r)&&r.echeance&&r.echeance<now();
+const resChip=r=>'<span style="white-space:nowrap">'+chip([r.statut,r.statut==='Levée'?'ok':r.statut==='Levée déclarée'?'cur':r.statut==='Contestée'||resLate(r)?'ko':''])+(resLate(r)?' <span class="flag">en retard</span>':'')+'</span>';
+const mActu=lotId=>marche(lotId)+S.avenants.filter(a=>a.lotId===lotId).reduce((s,a)=>s+a.montant,0);
+const doeOf=(rc,lid)=>rc.doe[lid]||(rc.doe[lid]={});
+const doeN=(rc,lid)=>DOE_IT.filter(([k])=>doeOf(rc,lid)[k]).length;
 
 /* ============ rendu ============ */
 const PH=[['montage','M','Montage / Marché','PRO · DCE'],['offres','O','Offres','ACT · appel d’offres'],['analyses','N','Négociations','ACT · analyses'],['attribution','A','Attribution','ACT · marchés'],['suivi','S','Suivi de chantier','DET · AOR']];
 const SUB=[['dashboard','Tableau de bord'],['projets','Projets et lots'],['articles','Bibliothèque d’articles'],['entreprises','Annuaire entreprises'],['historique','Historique']];
 const V={};
-function route(){const h=location.hash.slice(1);if(S.ui.role==='ent')return'portail';return[...PH.map(x=>x[0]),...SUB.map(x=>x[0])].includes(h)?h:'dashboard'}
+function route(){const[h,sub]=location.hash.slice(1).split('/');if(h==='suivi'&&sub)S.ui.sTab=sub;if(S.ui.role==='ent')return'portail';return[...PH.map(x=>x[0]),...SUB.map(x=>x[0])].includes(h)?h:'dashboard'}
 function R(){
   const r=route(),p=P();
   $('#selProject').innerHTML=S.projects.map(x=>`<option value="${x.id}" ${x.id===p.id?'selected':''}>${esc(x.nom)}</option>`).join('');
@@ -310,8 +340,11 @@ function todos(p){const t=[];
     c.invites.forEach(iv=>{const o=S.offres.find(x=>x.consultationId===c.id&&x.lotId===iv.lotId&&x.entrepriseId===iv.entrepriseId&&x.statut==='deposee');if(o&&(fill(o)<1||!o.docs.ae))t.push(['Offre incomplète : '+entById(o.entrepriseId).nom+' (lot '+lotById(o.lotId).num+')','analyses'])})});
   S.pieces.filter(q=>q.projectId===p.id&&q.statut==='Brouillon').forEach(q=>t.push(['À valider : '+q.nom,'montant']));
   lotsOf(p.id).forEach(l=>{const a=S.attrib[l.id];if(a&&a.retenue&&!a.finalise){const m=PIECES_A.filter(([k])=>!a.pieces[k]);if(m.length)t.push(['Lot '+l.num+' : '+m.length+' pièce(s) manquante(s) avant signature','attribution'])}});
-  S.actions.filter(a=>a.projectId===p.id&&!['Réalisé','Archivé','Non réalisé'].includes(a.statut)&&a.echeance<now()).forEach(a=>t.push(['Action en retard : '+a.libelle,'suivi']));
-  S.situations.filter(s=>s.projectId===p.id&&s.statut==='Déposée').forEach(s=>t.push(['Situation n°'+s.num+' de '+entById(s.entrepriseId).nom+' à valider','suivi']));
+  S.actions.filter(a=>a.projectId===p.id&&!['Réalisé','Archivé','Non réalisé'].includes(a.statut)&&a.echeance<now()).forEach(a=>t.push(['Action en retard : '+a.libelle,'suivi/act']));
+  S.situations.filter(s=>s.projectId===p.id&&s.statut==='Déposée').forEach(s=>t.push(['Situation n°'+s.num+' de '+entById(s.entrepriseId).nom+' à valider','suivi/sit']));
+  const rc=S.recep[p.id];if(rc){rc.reserves.filter(r=>r.statut==='Levée déclarée').forEach(r=>t.push(['Réserve n°'+r.num+' déclarée levée par '+entById(r.entrepriseId).nom+' : à vérifier','suivi/aor']));
+    rc.reserves.filter(resLate).forEach(r=>t.push(['Réserve n°'+r.num+' en retard ('+entById(r.entrepriseId).nom+')','suivi/aor']));
+    if(rc.pv)lotsOf(p.id).filter(l=>S.attrib[l.id]&&S.attrib[l.id].retenue).forEach(l=>{const n=doeN(rc,l.id);if(n<DOE_IT.length)t.push(['Lot '+l.num+' : DOE incomplet ('+n+' / '+DOE_IT.length+' pièces)','suivi/aor'])})}
   return t}
 V.dashboard=p=>{const lots=lotsOf(p.id),cs=consOf(p.id);const est=lots.reduce((s,l)=>s+estim(l.id),0),attr=lots.reduce((s,l)=>s+marche(l.id),0),attrLots=lots.filter(l=>S.attrib[l.id]&&S.attrib[l.id].retenue);
   const ents=new Set(cs.flatMap(c=>c.invites.map(i=>i.entrepriseId)));const nInv=cs.reduce((s,c)=>s+c.invites.length,0),nRep=S.offres.filter(o=>cs.some(c=>c.id===o.consultationId)&&o.statut==='deposee').length;
@@ -448,8 +481,30 @@ V.suivi=p=>{const T=[['cr','Comptes rendus'],['act','Actions'],['docs','Document
     <div class="scroll"><table class="t stack"><thead><tr><th>N°</th><th>Entreprise</th><th>Lot</th><th>Période</th><th class="r">Montant HT</th><th>Statut</th><th>Observations</th><th></th></tr></thead><tbody>${ss.map(s=>`<tr><td class="n">${s.num}</td><td>${esc(entById(s.entrepriseId).nom)}</td><td>${esc(lotById(s.lotId).num)}</td><td>${esc(s.mois)}</td><td class="r">${eur(s.montant)}</td><td>${chip([s.statut,s.statut==='Validée'?'ok':s.statut==='Refusée'?'ko':'cur'])}</td><td class="sm">${esc(s.obs)||'—'}</td><td class="r">${!ro&&s.statut==='Déposée'?`<button class="lnk" data-a="sitSet" data-id="${s.id}" data-v="Validée">Valider</button><button class="lnk" data-a="sitSet" data-id="${s.id}" data-v="Refusée">Refuser</button>`:''}</td></tr>`).join('')||'<tr><td class="mut">Aucune situation.</td></tr>'}</tbody></table></div>`}
   if(t==='av'){const av=S.avenants.filter(a=>a.projectId===p.id);
     body=`<div class="row sb"><p class="mut">Avenants rattachés au projet, au lot et à l’entreprise, conservés dans l’historique.</p>${ro?'':'<button class="btn pri" data-a="avNew">Enregistrer un avenant</button>'}</div><div class="scroll" style="margin-top:12px"><table class="t stack"><thead><tr><th>N°</th><th>Lot</th><th>Entreprise</th><th>Date</th><th class="r">Montant HT</th><th>Objet</th><th class="r">Marché actualisé</th></tr></thead><tbody>${av.map(a=>`<tr><td class="n">${a.num}</td><td>${esc(lotById(a.lotId).num)}</td><td>${esc(entById(a.entrepriseId).nom)}</td><td class="sm">${fdate(a.date)}</td><td class="r">${(a.montant>0?'+':'')+eur(a.montant)}</td><td>${esc(a.description)}</td><td class="r">${eur0(marche(a.lotId)+S.avenants.filter(x=>x.lotId===a.lotId&&x.num<=a.num).reduce((s,x)=>s+x.montant,0))}</td></tr>`).join('')||'<tr><td class="mut">Aucun avenant.</td></tr>'}</tbody></table></div>`}
-  if(t==='aor')body=`<div class="panel empty"><h2>Réception des travaux — prévue dans une version ultérieure</h2><p class="mut">Opérations préalables à la réception, procès-verbaux, réserves et levée des réserves, DOE, plans de recollement et suivi des garanties. Le cahier des charges prévoit un développement progressif de cette partie.</p></div>`;
+  if(t==='aor')body=aorTab(p,ro);
   return`<section class="band">${phaseHead(4,'Comptes rendus, actions, documents, situations de paiement et avenants. Les entreprises titulaires conservent leur accès pendant toute la durée du chantier.')}<div class="tabs" role="tablist">${T.map(([k,v])=>`<button role="tab" class="${t===k?'on':''}" data-a="sTab" data-v="${k}">${v}</button>`).join('')}</div>${body}</section>`};
+
+function aorTab(p,ro){const rc=recOf(p.id),lots=attrLots(p);
+  if(!lots.length)return`<div class="panel empty"><h2>Aucun marché attribué</h2><p class="mut">La réception porte sur les lots dont le marché est attribué. Finalisez l’attribution en phase A.</p></div>`;
+  const rs=rc.reserves,open=rs.filter(resOpen),lev=rs.length-open.length,echLev=rc.pv?rc.pv+rc.delai*DAY:null;
+  const cur=!rc.pv?(rc.oprFait?1:0):open.length?2:3;
+  const step=(i,t,v,sub)=>`<div class="kpi ${i===cur?'acc':''}"><span>${i+1}. ${t}</span><b style="font-size:20px">${v}</b><span>${sub}</span></div>`;
+  const steps=`<div class="panel"><div class="row sb"><h2>Étapes de la réception</h2>${ro?'':`<div class="row"><button class="btn" data-a="oprPlan">${rc.opr?'Modifier les OPR':'Planifier les OPR'}</button><button class="btn ${rc.pv?'':'pri'}" data-a="pvForm">${rc.pv?'Modifier le PV':'Prononcer la réception'}</button></div>`}</div>
+  <div class="kpis" style="margin:12px 0 8px">${step(0,'OPR',rc.opr?fdate(rc.opr):'À planifier',rc.opr?(rc.oprFait?'réalisées':'prévues'):'opérations préalables')}${step(1,'Réception',rc.pv?fdate(rc.pv):'Non prononcée',rc.pv?(rc.avecRes?'avec réserves':'sans réserve'):'PV signé par le MOA')}
+  ${step(2,'Levée des réserves',rs.length?lev+' / '+rs.length:'—',echLev&&rs.length?'échéance '+fdate(echLev):'aucune réserve')}${step(3,'Parfait achèvement',rc.pv?fdate(addY(rc.pv,1)):'—','fin de la garantie (1 an)')}</div>
+  <div class="row">${rc.pv?'<button class="btn" data-a="pvView">Aperçu du PV de réception</button>':''}<button class="btn" data-a="resXlsx" ${rs.length?'':'disabled'}>Exporter les réserves (Excel)</button></div></div>`;
+  const fl=S.ui.rLot||'',fs=S.ui.rSt||'';const list=rs.filter(r=>(!fl||r.lotId===fl)&&(!fs||(fs==='retard'?resLate(r):r.statut===fs))).sort((a,b)=>a.num-b.num);
+  const act=r=>ro?'':r.statut==='Levée déclarée'?`<button class="lnk" data-a="resSet" data-id="${r.id}" data-v="Levée">Confirmer la levée</button><button class="lnk" data-a="resSet" data-id="${r.id}" data-v="Ouverte">Refuser</button>`:r.statut!=='Levée'?`<button class="lnk" data-a="resSet" data-id="${r.id}" data-v="Levée">Lever</button><button class="lnk" data-a="resDel" data-id="${r.id}">Supprimer</button>`:'';
+  const res=`<div class="panel"><div class="row sb"><h2>Réserves <span class="chip ${open.length?'ko':'ok'}">${open.length} ouverte(s)</span></h2>${ro?'':'<button class="btn pri" data-a="resNew">Ajouter une réserve</button>'}</div>
+  <div class="row" style="margin:12px 0"><select class="f" style="max-width:300px" data-c="rLot" aria-label="Lot"><option value="">Tous les lots</option>${lots.map(l=>`<option value="${l.id}" ${l.id===fl?'selected':''}>${esc(lotLabel(l))}</option>`).join('')}</select><select class="f" style="max-width:220px" data-c="rSt" aria-label="Statut"><option value="">Tous les statuts</option>${RES_ST.map(x=>`<option ${x===fs?'selected':''}>${x}</option>`).join('')}<option value="retard" ${fs==='retard'?'selected':''}>En retard</option></select><span class="sm mut">${list.length} réserve(s)</span></div>
+  <div class="scroll"><table class="t stack"><thead><tr><th>N°</th><th>Lot</th><th>Entreprise</th><th>Localisation</th><th>Description</th><th>Échéance</th><th>Statut</th><th></th></tr></thead><tbody>${list.map(r=>`<tr><td class="n">${r.num}</td><td>${esc(lotById(r.lotId).num)}</td><td>${esc(entById(r.entrepriseId).nom)}</td><td>${esc(r.loc)}</td><td>${esc(r.desc)}${r.note?`<br><span class="sm mut">${esc(r.note)}</span>`:''}</td><td class="sm" style="white-space:nowrap">${r.echeance?fdate(r.echeance):'à fixer au PV'}${r.levee?'<br><span class="mut">levée le '+fdate(r.levee)+'</span>':''}</td><td>${resChip(r)}</td><td class="r">${act(r)}</td></tr>`).join('')||'<tr><td class="mut">Aucune réserve.</td></tr>'}</tbody></table></div></div>`;
+  const doe=`<div class="panel"><h2>Dossier des ouvrages exécutés</h2><p class="sm mut">Pièces remises par chaque titulaire. Les entreprises peuvent les déposer depuis leur espace.</p><div class="scroll"><table class="t stack"><thead><tr><th>Lot</th><th>Titulaire</th>${DOE_IT.map(([k,t,c])=>`<th title="${esc(t)}">${c}</th>`).join('')}<th class="r">Complet</th></tr></thead><tbody>${lots.map(l=>{const o=doeOf(rc,l.id),n=doeN(rc,l.id);return`<tr><td class="n">${esc(l.num)}</td><td>${esc(entById(S.attrib[l.id].retenue).nom)}</td>${DOE_IT.map(([k,t])=>`<td><label style="display:flex;gap:6px;align-items:center;min-height:32px" title="${esc(typeof o[k]==='string'?o[k]:t)}"><input type="checkbox" style="width:18px;height:18px;accent-color:var(--mag)" ${o[k]?'checked':''} ${ro?'disabled':''} data-c="doeTog" data-l="${l.id}" data-k="${k}" aria-label="${esc(t)}">${typeof o[k]==='string'?'<span class="sm mut">fichier</span>':''}</label></td>`).join('')}<td class="r">${chip([n+' / '+DOE_IT.length,n===DOE_IT.length?'ok':'ko'])}</td></tr>`}).join('')}</tbody></table></div></div>`;
+  const rgRow=l=>{const m=mActu(l.id),ol=open.filter(r=>r.lotId===l.id).length,lib=rc.rgLib[l.id],due=rc.pv?addY(rc.pv,1):null;
+    const st=lib?['Libérée le '+fdate(lib),'ok']:!rc.pv?['Avant réception','']:now()>=due&&!ol?['Libérable','cur']:['Retenue',''];
+    return`<tr><td class="n">${esc(l.num)}</td><td>${esc(entById(S.attrib[l.id].retenue).nom)}</td><td class="r">${eur0(m)}</td><td class="r">${eur(m*RG)}</td><td class="r">${ol?`<span class="flag">${ol}</span>`:'0'}</td><td class="sm">${due?fdate(due):'—'}</td><td>${chip(st)}</td><td class="r">${!ro&&st[0]==='Libérable'?`<button class="lnk" data-a="rgLib" data-l="${l.id}">Libérer</button>`:''}</td></tr>`};
+  const gar=`<div class="panel"><h2>Garanties et retenue de garantie</h2><div class="scroll"><table class="t stack"><thead><tr><th>Lot</th><th>Titulaire</th><th class="r">Marché actualisé</th><th class="r">Retenue 5 %</th><th class="r">Réserves ouvertes</th><th>Libération prévue</th><th>Statut</th><th></th></tr></thead><tbody>${lots.map(rgRow).join('')}</tbody></table></div>
+  ${rc.pv?`<dl class="kv"><dt>Parfait achèvement</dt><dd>jusqu’au ${fdate(addY(rc.pv,1))}</dd><dt>Garantie biennale</dt><dd>jusqu’au ${fdate(addY(rc.pv,2))} (éléments d’équipement dissociables)</dd><dt>Garantie décennale</dt><dd>jusqu’au ${fdate(addY(rc.pv,10))}</dd></dl>`:''}<p class="sm mut">La retenue de garantie (5 % du marché actualisé) est libérée un an après la réception, si toutes les réserves du lot sont levées.</p></div>`;
+  return steps+res+doe+gar}
 
 /* ---------- bibliothèque d’articles ---------- */
 V.articles=()=>{const q=S.ui.artQ.toLowerCase(),f=S.ui.artF;const as=S.articles.filter(a=>(!f||a.famille===f)&&(!q||(a.code+' '+a.designation).toLowerCase().includes(q)));
@@ -470,6 +525,9 @@ V.historique=p=>{const js=S.journal.filter(j=>S.ui.jAll||j.projectId===p.id);
   <div class="scroll"><table class="t stack"><thead><tr><th>Date</th><th>Utilisateur</th><th>Projet</th><th>Action</th></tr></thead><tbody>${js.map(j=>`<tr><td class="sm" style="white-space:nowrap">${fdt(j.date)}</td><td>${esc(j.user)}</td><td class="sm">${esc((S.projects.find(x=>x.id===j.projectId)||{}).nom)}</td><td>${esc(j.action)}</td></tr>`).join('')}</tbody></table></div></section>`};
 
 /* ---------- portail entreprise ---------- */
+function portalRecep(l,eid){const rc=S.recep[l.projectId];if(!rc||(!rc.pv&&!rc.reserves.length))return'';const rs=rc.reserves.filter(r=>r.lotId===l.id&&r.entrepriseId===eid).sort((a,b)=>a.num-b.num),o=doeOf(rc,l.id);
+  return`<h3>Réception ${rc.pv?'— prononcée le '+fdate(rc.pv)+(rc.avecRes?' avec réserves':' sans réserve'):''}</h3><h3>Mes réserves (${rs.filter(resOpen).length} à lever)</h3><ul class="list">${rs.map(r=>`<li><span><b>n°${r.num}</b> — ${esc(r.loc)} : ${esc(r.desc)}<br><span class="sm ${resLate(r)?'flag':'mut'}">Échéance ${r.echeance?fdate(r.echeance):'à fixer'}${r.note?' · '+esc(r.note):''}</span></span><span class="row">${resChip(r)}${r.statut==='Ouverte'||r.statut==='Contestée'?`<button class="btn" data-a="entResLev" data-id="${r.id}">Déclarer levée</button>`:''}</span></li>`).join('')||'<li class="mut">Aucune réserve sur votre lot.</li>'}</ul>
+  ${rc.pv?`<h3>DOE à remettre (${doeN(rc,l.id)} / ${DOE_IT.length})</h3><ul class="list">${DOE_IT.map(([k,t])=>`<li><span>${t}<br><span class="sm ${o[k]?'mut':'flag'}">${o[k]?esc(typeof o[k]==='string'?o[k]:'Reçu'):'Manquant'}</span></span><label class="btn" style="display:inline-flex;align-items:center">${o[k]?'Remplacer':'Déposer'}<input type="file" hidden data-c="entDoe" data-l="${l.id}" data-k="${k}"></label></li>`).join('')}</ul>`:''}`}
 V.portail=()=>{const eid=S.ui.entId,e=entById(eid);const inv=[];S.consultations.forEach(c=>c.invites.filter(i=>i.entrepriseId===eid).forEach(i=>inv.push([c,i])));
   if(!inv.some(([c,i])=>c.id+'|'+i.lotId===S.ui.pInv))S.ui.pInv=inv.length?inv[0][0].id+'|'+inv[0][1].lotId:null;
   const list=`<div class="scroll"><table class="t stack"><thead><tr><th>Projet</th><th>Lot</th><th>Consultation</th><th>Date limite</th><th>Ma réponse</th><th></th></tr></thead><tbody>${inv.map(([c,i])=>{const p=S.projects.find(x=>x.id===c.projectId),k=c.id+'|'+i.lotId;return`<tr class="${k===S.ui.pInv?'sel':''}"><td>${esc(p.nom)}</td><td>${esc(lotLabel(lotById(i.lotId)))}</td><td>V${c.version}</td><td class="sm">${fdt(deadline(c,eid))}</td><td>${chip(invStatus(c,i))}</td><td><button class="lnk" data-a="pInv" data-k="${k}">Ouvrir</button></td></tr>`}).join('')}</tbody></table></div>`;
@@ -491,7 +549,7 @@ V.portail=()=>{const eid=S.ui.entId,e=entById(eid);const inv=[];S.consultations.
     return`<div class="panel"><div class="row sb"><div><h2>${esc(p.nom)} — ${esc(lotLabel(l))}</h2><p class="sm mut">Marché actualisé ${eur0(m)} HT${av.length?' (dont '+av.length+' avenant(s))':''} · ${m?Math.round(val/m*100):0} % facturé et validé</p></div><button class="btn pri" data-a="entSit" data-l="${l.id}">Déposer une situation</button></div>
     <h3>Mes actions</h3><ul class="list">${acts.map(a=>`<li><span>${esc(a.libelle)}<br><span class="sm ${a.echeance<now()&&a.statut!=='Réalisé'?'flag':'mut'}">Échéance ${fdate(a.echeance)} · CR n°${a.crNum}</span></span><select class="f" style="max-width:170px" data-fk="ea-${a.id}" data-c="entAct" data-id="${a.id}">${['À réaliser','En cours','Réalisé'].concat(['À réaliser','En cours','Réalisé'].includes(a.statut)?[]:[a.statut]).map(x=>`<option ${x===a.statut?'selected':''}>${x}</option>`).join('')}</select></li>`).join('')||'<li class="mut">Aucune action en cours.</li>'}</ul>
     <h3>Derniers comptes rendus</h3><ul class="list">${crs.map(c=>`<li><span><b>CR n°${c.num}</b> — ${esc(c.decisions)}</span><span class="sm mut">${fdate(c.date)}</span></li>`).join('')||'<li class="mut">Aucun compte rendu.</li>'}</ul>
-    <h3>Mes situations</h3><ul class="list">${sit.map(x=>`<li><span>Situation n°${x.num} — ${esc(x.mois)} · ${eur(x.montant)} HT</span>${chip([x.statut,x.statut==='Validée'?'ok':x.statut==='Refusée'?'ko':'cur'])}</li>`).join('')||'<li class="mut">Aucune situation déposée.</li>'}</ul></div>`}).join('');
+    <h3>Mes situations</h3><ul class="list">${sit.map(x=>`<li><span>Situation n°${x.num} — ${esc(x.mois)} · ${eur(x.montant)} HT</span>${chip([x.statut,x.statut==='Validée'?'ok':x.statut==='Refusée'?'ko':'cur'])}</li>`).join('')||'<li class="mut">Aucune situation déposée.</li>'}</ul>${portalRecep(l,eid)}</div>`}).join('');
   return`<section class="band"><div class="head"><div><h1>Bonjour, ${esc(e.contact)}</h1><p class="mut">${esc(e.nom)} · Vous accédez uniquement aux consultations auxquelles votre entreprise est invitée et aux chantiers dont elle est titulaire.</p></div></div>${lotsT.length?'<h2 style="margin:4px 0 12px">Mes chantiers</h2>'+chantiers:''}<div class="panel"><h2>Mes consultations</h2>${inv.length?list:'<p class="mut">Aucune consultation en cours.</p>'}</div>${det}</section>`};
 
 /* ============ modale & toast ============ */
@@ -523,7 +581,7 @@ A.reset=()=>modal('Réinitialiser la démonstration',`<p>Toutes vos modification
 A.openProject=d=>{S.ui.projectId=d.id;location.hash='#dashboard';rerender()};
 A.mLot=d=>{S.ui.mLot=d.id;rerender()};
 A.bView=d=>{S.ui.bView=d.v;rerender()};
-A.sTab=d=>{S.ui.sTab=d.v;rerender()};
+A.sTab=d=>{S.ui.sTab=d.v;history.replaceState(null,'','#suivi/'+d.v);rerender()};
 A.cOpen=d=>{S.ui.open[d.c]=!S.ui.open[d.c];rerender()};
 A.pInv=d=>{S.ui.pInv=d.k;rerender()};
 A.adjTog=()=>{S.ui.adjust=!S.ui.adjust;rerender()};
@@ -632,6 +690,41 @@ A.finalise=d=>{const l=lotById(d.l),a=att(l.id),p=S.projects.find(x=>x.id===l.pr
     if(lotsOf(p.id).every(x=>S.attrib[x.id]&&S.attrib[x.id].finalise))p.phase=4;log('Marché finalisé — lot '+l.num+' attribué à '+entById(a.retenue).nom+' ('+eur0(a.montant)+' HT) ; '+n+' prix ajoutés à la bibliothèque',p.id);toast('Marché finalisé. '+n+' prix ajoutés à l’historique de la bibliothèque.')},'Finaliser')};
 /* suivi */
 const attrLots=p=>lotsOf(p.id).filter(l=>S.attrib[l.id]&&S.attrib[l.id].retenue);
+/* réception */
+const dIn=v=>v?new Date(v+'T12:00').getTime():null;
+A.oprPlan=()=>{const p=P(),rc=recOf(p.id);modal('Opérations préalables à la réception',`<div class="cols2">${fld('Date des OPR *','d',isoD(rc.opr||now()+7*DAY),'date','required')}${selF('État','f',[['0','Prévues'],['1','Réalisées']],rc.oprFait?'1':'0')}</div><p class="sm mut">Les réserves constatées pendant les OPR s’ajoutent ensuite dans la liste des réserves.</p>`,(fd,f)=>{const d=dIn(fd.get('d'));if(!d)return err(f,'Date obligatoire.');
+  rc.opr=d;rc.oprFait=fd.get('f')==='1';log('OPR '+(rc.oprFait?'réalisées le ':'prévues le ')+fdate(d))})};
+A.pvForm=()=>{const p=P(),rc=recOf(p.id),open=rc.reserves.filter(resOpen).length;
+  modal('Procès-verbal de réception',`<div class="cols2">${fld('Date d’effet de la réception *','d',isoD(rc.pv||now()),'date','required')}${selF('Décision','r',[['1','Réception avec réserves'],['0','Réception sans réserve']],rc.pv?(rc.avecRes?'1':'0'):(open?'1':'0'))}${fld('Délai de levée des réserves (jours)','delai',rc.delai,'number','min="1" step="1"')}${fld('Signataire pour le maître d’ouvrage','sign',rc.sign||p.moa)}</div><p class="sm mut">${open} réserve(s) ouverte(s). La date d’effet fait courir la garantie de parfait achèvement (1 an), la biennale (2 ans) et la décennale (10 ans).</p>`,(fd,f)=>{
+    const d=dIn(fd.get('d'));if(!d)return err(f,'Date obligatoire.');const avec=fd.get('r')==='1';if(!avec&&open)return err(f,'Des réserves sont encore ouvertes : choisissez une réception avec réserves.');
+    const first=!rc.pv;rc.pv=d;rc.avecRes=avec;rc.delai=Math.max(1,parseInt(fd.get('delai'))||60);rc.sign=fd.get('sign').trim();if(!rc.opr||rc.opr>d)rc.opr=d;rc.oprFait=true;
+    rc.reserves.filter(r=>!r.echeance).forEach(r=>r.echeance=d+rc.delai*DAY);
+    if(first)S.docs.push({id:uid('d'),projectId:p.id,nom:'PV de réception '+(avec?'avec réserves':'sans réserve'),cat:'PV et réserves',lotId:null,date:now(),version:1});
+    log('Réception '+(first?'prononcée':'modifiée')+' '+(avec?'avec réserves':'sans réserve')+' au '+fdate(d)+(avec?' — levée sous '+rc.delai+' jours':''));toast('PV de réception enregistré.')},'Enregistrer le PV')};
+A.pvView=()=>{const p=P(),rc=recOf(p.id),lots=attrLots(p);
+  modal('PV de réception',`<div class="doc"><h2 style="text-align:center">PROCÈS-VERBAL DE RÉCEPTION</h2><p style="text-align:center" class="mut">Article 1792-6 du Code civil</p>
+  <p>Opération : <mark>${esc(p.nom)}</mark>, <mark>${esc(p.adresse)}</mark><br>Maître d’ouvrage : <mark>${esc(p.moa)}</mark><br>Maîtrise d’œuvre : <mark>${esc(p.moe)}</mark>, représentée par <mark>${esc(p.resp)}</mark></p>
+  <p>Après les opérations préalables du <mark>${fdate(rc.opr)}</mark>, le maître d’ouvrage déclare prononcer la réception des travaux <b>${rc.avecRes?'avec réserves':'sans réserve'}</b>, avec effet au <mark>${fdate(rc.pv)}</mark>.</p>
+  <table class="t"><thead><tr><th>Lot</th><th>Titulaire</th><th class="r">Réserves</th></tr></thead><tbody>${lots.map(l=>`<tr><td>${esc(lotLabel(l))}</td><td>${esc(entById(S.attrib[l.id].retenue).nom)}</td><td class="r">${rc.reserves.filter(r=>r.lotId===l.id).length}</td></tr>`).join('')}</tbody></table>
+  ${rc.avecRes?`<p style="margin-top:10px">Les réserves listées en annexe devront être levées avant le <mark>${fdate(rc.pv+rc.delai*DAY)}</mark>.</p>`:''}
+  <p style="margin-top:14px">Pour le maître d’ouvrage : <mark>${esc(rc.sign||p.moa)}</mark> ……………… &nbsp; Pour la maîtrise d’œuvre : ……………… &nbsp; Les entreprises : ………………</p></div><p class="sm mut" style="margin-top:8px">Dans l’application, le PV sera généré depuis votre modèle Word et signé électroniquement.</p>`)};
+A.resNew=()=>{const p=P(),rc=recOf(p.id),lots=attrLots(p);
+  modal('Nouvelle réserve',`${selF('Lot / entreprise','lot',lots.map(l=>[l.id,lotLabel(l)+' — '+entById(S.attrib[l.id].retenue).nom]),S.ui.rLot||lots[0].id)}${fld('Localisation','loc','')}${fld('Description *','desc','','textarea','required')}${fld('Échéance de levée','ech',rc.pv?isoD(rc.pv+rc.delai*DAY):'','date')}<p class="sm mut">${rc.pv?'Par défaut : échéance fixée par le PV de réception.':'Sans date, l’échéance sera fixée au PV de réception.'}</p>`,(fd,f)=>{
+    const desc=fd.get('desc').trim();if(!desc)return err(f,'Décrivez la réserve.');const lid=fd.get('lot');const num=1+Math.max(0,...rc.reserves.map(r=>r.num));
+    rc.reserves.push({id:uid('rs'),num,lotId:lid,entrepriseId:S.attrib[lid].retenue,loc:fd.get('loc').trim(),desc,constat:now(),echeance:dIn(fd.get('ech')),statut:'Ouverte',levee:null,note:''});
+    log('Réserve n°'+num+' ajoutée — lot '+lotById(lid).num+' ('+entById(S.attrib[lid].retenue).nom+')');toast('Réserve n°'+num+' ajoutée ; l’entreprise la voit dans son espace.')},'Ajouter')};
+const findRes=id=>{for(const k in S.recep){const r=S.recep[k].reserves.find(x=>x.id===id);if(r)return[S.recep[k],r,k]}return[]};
+A.resSet=d=>{const[rc,r,pid]=findRes(d.id);const prev=r.statut;r.statut=d.v;r.levee=d.v==='Levée'?now():null;
+  log('Réserve n°'+r.num+' ('+entById(r.entrepriseId).nom+') : '+(d.v==='Levée'?'levée':prev==='Levée déclarée'?'levée refusée, réserve rouverte':d.v.toLowerCase()),pid);toast('Réserve n°'+r.num+' : '+d.v.toLowerCase()+'.');rerender()};
+A.resDel=d=>{const[rc,r]=findRes(d.id);const i=rc.reserves.indexOf(r);rc.reserves.splice(i,1);toast('Réserve n°'+r.num+' supprimée.','Annuler',()=>rc.reserves.splice(i,0,r));rerender()};
+C.rLot=t=>{S.ui.rLot=t.value;rerender()};C.rSt=t=>{S.ui.rSt=t.value;rerender()};
+C.doeTog=t=>{const rc=recOf(P().id),o=doeOf(rc,t.dataset.l);o[t.dataset.k]=t.checked;log('DOE lot '+lotById(t.dataset.l).num+' : « '+DOE_IT.find(x=>x[0]===t.dataset.k)[1]+' » '+(t.checked?'reçu':'retiré'));rerender()};
+A.rgLib=d=>{const p=P(),rc=recOf(p.id),l=lotById(d.l);modal('Libérer la retenue de garantie — lot '+l.num,`<p>Montant libéré : <b>${eur(mActu(l.id)*RG)}</b> au profit de ${esc(entById(S.attrib[l.id].retenue).nom)}.</p>`,()=>{rc.rgLib[l.id]=now();log('Retenue de garantie libérée — lot '+l.num)},'Libérer')};
+A.resXlsx=()=>{const p=P(),rc=recOf(p.id);const rows=[[p.nom+' — liste des réserves'],['Réception '+(rc.pv?'du '+fdate(rc.pv):'non prononcée')],[],['N°','Lot','Entreprise','Localisation','Description','Constatée le','Échéance','Statut','Levée le','Observations'],
+  ...rc.reserves.slice().sort((a,b)=>a.num-b.num).map(r=>[r.num,lotById(r.lotId).num,entById(r.entrepriseId).nom,r.loc,r.desc,fdate(r.constat),r.echeance?fdate(r.echeance):'',r.statut,r.levee?fdate(r.levee):'',r.note||''])];
+  xlsxSave(fnm('Reserves_'+p.nom.slice(0,30))+'.xlsx',[{name:'Réserves',rows,cols:[{wch:5},{wch:6},{wch:26},{wch:20},{wch:50},{wch:13},{wch:13},{wch:15},{wch:13},{wch:40}]}]);log('Export Excel de la liste des réserves')};
+A.entResLev=d=>{const[rc,r,pid]=findRes(d.id);r.statut='Levée déclarée';log('Levée de la réserve n°'+r.num+' déclarée par '+entById(S.ui.entId).nom,pid);toast('Levée déclarée : la maîtrise d’œuvre va la vérifier.');rerender()};
+C.entDoe=t=>{const f=t.files[0];if(!f)return;const l=lotById(t.dataset.l);doeOf(recOf(l.projectId),l.id)[t.dataset.k]=f.name;log('DOE déposé par '+entById(S.ui.entId).nom+' — lot '+l.num+' : '+f.name,l.projectId);toast('Document déposé : '+f.name);rerender()};
 A.crNew=()=>{const p=P(),n=1+Math.max(0,...S.crs.filter(c=>c.projectId===p.id).map(c=>c.num)),ents=attrLots(p).map(l=>S.attrib[l.id].retenue);
   modal('Compte rendu de chantier n°'+n,`<div class="cols2">${fld('Date de réunion *','d',isoD(now()),'date','required')}${fld('Lieu','lieu','Bureau de chantier')}</div>${fld('Participants','part',p.resp+' (MOE), représentant MOA')}
   <span class="sm"><b>Entreprises présentes</b></span><div class="checks">${[...new Set(ents)].map(e=>`<label><input type="checkbox" name="ent" value="${e}" checked>${esc(entById(e).nom)}</label>`).join('')||'<span class="sm mut">Aucune entreprise titulaire.</span>'}</div>
